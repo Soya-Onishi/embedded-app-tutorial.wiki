@@ -76,3 +76,29 @@ arm-none-eabi
         ├── v7e-m
             └── nofp    <--- こちらを参照するべきだった
 ```
+
+## `-nostartfiles`や`-nostdlib`を`target_compile_options`で指定してもcrt0.oなどがリンクされる
+
+`arm-none-eabi-gcc`に渡すオプションで`-nostartfiles`などをセットしても
+依然として`crt0.o`などがリンクされてしまう。
+
+gccで`-nostartfiles`が効果があるのは、gccでELFファイルまで作ってしまうとき。
+CMakeではgccはオブジェクトファイルを作るまでで、ldでリンク処理をするので、
+`target_link_options`で`-nostdlib`を指定する必要がある。
+`-nostartfiles`はオプションとして存在しない？
+
+## `-pie`オプションをつけると何故かPHDRS云々のエラーが出る
+
+`target-link-options`で`-pie`オプションを指定すると、
+
+```
+error: PHDR segment not covered by LOAD segment
+```
+
+というエラーが出て、リンクできない。
+なんで`-pie`をつけるとこうなるのか不明。
+
+調べた感じだと、Program HeaderをELF内に置かないと
+プログラムローダーがどのセクションをどう扱えばいいのかわからないので、
+Program Headerが必要になる。ということだけど、
+今までは特にそういった指定も必要なかったのになぜ`-pie`をつけると？という謎
