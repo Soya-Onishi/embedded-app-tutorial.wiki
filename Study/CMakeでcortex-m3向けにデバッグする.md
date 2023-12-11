@@ -43,6 +43,7 @@ ARMのCortex-M3ドキュメントにかかれている。
 
 > The processor implements the ARM v7-M architecture. This includes the entire 16-bit Thumb instruction set and the base Thumb-2 32-bit instruction set architecture. The processor cannot execute ARM instructions.
 
+
 ## QEMUを起動してもすぐ落ちる（リンカスクリプトは作ろう）
 
 リンカスクリプトを用意せずともビルドができたので、
@@ -102,3 +103,17 @@ error: PHDR segment not covered by LOAD segment
 プログラムローダーがどのセクションをどう扱えばいいのかわからないので、
 Program Headerが必要になる。ということだけど、
 今までは特にそういった指定も必要なかったのになぜ`-pie`をつけると？という謎
+
+## ジャンプ先がThumb命令を使っている場合、ジャンプ先のアドレスのLSBを1にしないといけない
+
+Cortex-M3はARM命令に対応していない。
+Thumb命令を使うかARM命令を使うかの切り替えは`xPSR`レジスタの5ビット目を1にすることで設定される。
+この設定はジャンプ命令である`bx`命令において、ジャンプ先のアドレスのLSBに1をセットすることで設定される。
+つまり、ジャンプ命令においてジャンプ先がThumb命令を使っている場合は、
+`ジャンプ先アドレス + 1`を指定しなければならない。
+
+ベクタテーブルを使った割込みや例外によるジャンプのときも同様のルールになる。
+そのため、Cortex-M3のベクタテーブルはすべてLSBが1になっているべき。
+
+ジャンプ命令において、いちいちラベルに+1するのは面倒なので、
+`blx label`命令を使うことで、自動的にジャンプ先をThumb命令としてくれる。
