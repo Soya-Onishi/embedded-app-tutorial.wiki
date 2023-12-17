@@ -87,7 +87,7 @@ uint8_t stack_pop(my_stack_t *const stack, uint32_t *const elem) {
 
   return 1;
 }
-```　
+```
 </div></details>
 
 ## テストを作成する
